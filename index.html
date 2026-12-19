@@ -305,5 +305,40 @@ src="https://www.facebook.com/tr?id=2013671432568539&ev=PageView&noscript=1"/></
   })();
 </script>
 
+<script>
+  // Paula (Brechtland Setter): watch.brechtland.com/?l=CODE tells the CRM when
+  // this lead presses play and how far they watch. No code in the link, no tracking.
+  (function(){
+    var code = new URLSearchParams(location.search).get('l');
+    if (!code || !/^[a-f0-9]{16}$/.test(code)) return;
+    var API = 'https://brechtland-receptionist-production.up.railway.app/api/v1/setter/vsl';
+    var sent = {};
+    function send(e, p) {
+      var key = e + ':' + p; if (sent[key]) return; sent[key] = 1;
+      var data = JSON.stringify({ l: code, e: e, p: p });
+      try { if (navigator.sendBeacon && navigator.sendBeacon(API, new Blob([data], { type: 'text/plain' }))) return; } catch (x) {}
+      try { fetch(API, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: data }); } catch (x) {}
+    }
+    var frame = document.querySelector('.frame iframe');
+    if (!frame) return;
+    var src = frame.getAttribute('src') || '';
+    if (src.indexOf('enablejsapi=1') < 0) frame.setAttribute('src', src + (src.indexOf('?') < 0 ? '?' : '&') + 'enablejsapi=1&origin=' + encodeURIComponent(location.origin));
+    frame.id = frame.id || 'vsl-frame';
+    window.onYouTubeIframeAPIReady = function () {
+      var timer = null;
+      var player = new YT.Player(frame.id, { events: { onStateChange: function (ev) {
+        if (ev.data === YT.PlayerState.PLAYING) {
+          send('play', 0);
+          if (!timer) timer = setInterval(function () {
+            var d = player.getDuration(), t = player.getCurrentTime();
+            if (d > 0) { var pct = Math.floor(t / d * 100); [25, 50, 80].forEach(function (m) { if (pct >= m) send('progress', m); }); }
+          }, 5000);
+        } else if (ev.data === YT.PlayerState.ENDED) { send('ended', 100); }
+      } } });
+    };
+    var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  })();
+</script>
+
 </body>
 </html>
