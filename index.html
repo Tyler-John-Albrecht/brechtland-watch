@@ -234,7 +234,10 @@ src="https://www.facebook.com/tr?id=2013671432568539&ev=PageView&noscript=1"/></
     </div>
   </section>
 
+  <script src="picker.js"></script>
   <script>
+    // Old Cal.com calendar: only runs when the Brechtland booking box is off
+    function startCal() {
     (function (C, A, L) { let p = function (a, ar) { a.q.push(ar); }; let d = C.document; C.Cal = C.Cal || function () { let cal = C.Cal; let ar = arguments; if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; d.head.appendChild(d.createElement("script")).src = A; cal.loaded = true; } if (ar[0] === L) { const api = function () { p(api, arguments); }; const namespace = ar[1]; api.q = api.q || []; typeof namespace === "string" ? (cal.ns[namespace] = api) && p(api, ar) : p(cal, ar); return; } p(cal, ar); }; })(window, "https://app.cal.com/embed/embed.js", "init");
     Cal("init", { origin: "https://cal.com" });
     Cal("inline", {
@@ -248,6 +251,14 @@ src="https://www.facebook.com/tr?id=2013671432568539&ev=PageView&noscript=1"/></
       hideEventTypeDetails: false,
       layout: "month_view"
     });
+    }
+    // One calendar for everything: the booking box shows Paula's open times
+    // when Tyler turns it on in the CRM (or with ?test=1). Otherwise Cal.com.
+    if (window.BrechtlandBooking) {
+      BrechtlandBooking.mount(document.getElementById('my-cal-inline'), { accent: '#EA580C', compact: true, flat: true })
+        .then(function (on) { if (!on) startCal(); });
+    } else { startCal(); }
+    document.addEventListener('brechtland:booked', function (e) { if (!e.detail.test && window.fbq) fbq('track', 'Schedule'); });
   </script>
 
   <section class="steps">
