@@ -32,6 +32,7 @@
     if (dayKey(d) === dayKey(tom)) return 'Tomorrow';
     return d.toLocaleDateString(undefined, dayFmt);
   }
+  function partOf(d) { var h = d.getHours(); return h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening'; }
   function whenLabel(d) { return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) + ' at ' + d.toLocaleTimeString(undefined, timeFmt); }
   function shortLabel(d) { return d.toLocaleDateString(undefined, dayFmt) + ' at ' + d.toLocaleTimeString(undefined, timeFmt); }
   function tzName() { try { return new Date().toLocaleTimeString(undefined, { timeZoneName: 'short' }).split(' ').pop(); } catch (e) { return ''; } }
@@ -47,6 +48,7 @@
     '.bkp-days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}' +
     '.bkp-day,.bkp-time,.bkp-kind{border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:10px;padding:9px 14px;min-height:46px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}' +
     '.bkp-day.on,.bkp-time.on,.bkp-kind.on{border-color:var(--a);background:var(--a);color:var(--at,#fff)}' +
+    '.bkp-parts{display:flex;gap:4px;margin-bottom:12px;border:1px solid var(--line);border-radius:12px;padding:4px;max-width:420px}.bkp-part{flex:1 1 0;border:0;background:none;color:var(--mute);border-radius:9px;min-height:44px;padding:8px 6px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}.bkp-part.on{background:var(--soft);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}' +
     '.bkp-times{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}' +
     '.bkp-form{margin-top:16px;display:grid;gap:10px}' +
     '.bkp-form input[type=text],.bkp-form input[type=tel],.bkp-form input[type=email]{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:10px;padding:11px 12px;font:inherit}' +
@@ -85,7 +87,7 @@
   }
 
   function Box(el, opts, data) {
-    this.el = el; this.opts = opts; this.data = data; this.day = null; this.at = null; this.kind = 'zoom';
+    this.el = el; this.opts = opts; this.data = data; this.day = null; this.part = null; this.at = null; this.kind = 'zoom';
   }
   Box.prototype.render = function () {
     var d = this.data, self = this;
@@ -106,7 +108,15 @@
       var first = slots.filter(function (s) { return dayKey(s) === k; })[0];
       return '<button type="button" class="bkp-day' + (k === self.day ? ' on' : '') + '" data-day="' + k + '">' + esc(dayLabel(first)) + '</button>';
     }).join('') + '</div>';
-    html += '<div class="bkp-times">' + slots.filter(function (s) { return dayKey(s) === self.day; }).map(function (s) {
+    // Times open every 15 minutes, so a full day is split into morning, afternoon and evening
+    var list = slots.filter(function (s) { return dayKey(s) === self.day; }), parts = [];
+    list.forEach(function (s) { var p = partOf(s); if (parts.indexOf(p) < 0) parts.push(p); });
+    if (list.length > 12 && parts.length > 1) {
+      if (parts.indexOf(this.part) < 0) this.part = parts[0];
+      html += '<div class="bkp-parts" role="group" aria-label="Time of day">' + parts.map(function (p) { return '<button type="button" class="bkp-part' + (p === self.part ? ' on' : '') + '" aria-pressed="' + (p === self.part) + '" data-part="' + p + '">' + p + '</button>'; }).join('') + '</div>';
+      list = list.filter(function (s) { return partOf(s) === self.part; });
+    }
+    html += '<div class="bkp-times">' + list.map(function (s) {
       return '<button type="button" class="bkp-time' + (self.at === s.toISOString() ? ' on' : '') + '" data-at="' + s.toISOString() + '">' + esc(s.toLocaleTimeString(undefined, timeFmt)) + '</button>';
     }).join('') + '</div>';
     if (this.at) {
@@ -131,7 +141,8 @@
     var fx = document.getElementById('bkp-follow'); if (fx) keep.follow = fx.checked;
     this.el.innerHTML = html;
     Object.keys(keep).forEach(function (id) { var box = id === 'texts' || id === 'follow', i = document.getElementById(box ? 'bkp-' + id : id); if (!i) return; if (box) i.checked = keep[id]; else i.value = keep[id]; });
-    this.el.querySelectorAll('[data-day]').forEach(function (b) { b.onclick = function () { self.day = b.getAttribute('data-day'); self.at = null; self.render(); }; });
+    this.el.querySelectorAll('[data-day]').forEach(function (b) { b.onclick = function () { self.day = b.getAttribute('data-day'); self.part = null; self.at = null; self.render(); }; });
+    this.el.querySelectorAll('[data-part]').forEach(function (b) { b.onclick = function () { self.part = b.getAttribute('data-part'); self.at = null; self.render(); var n = self.el.querySelector('[data-part].on'); if (n) n.focus({ preventScroll: true }); }; });
     this.el.querySelectorAll('[data-at]').forEach(function (b) { b.onclick = function () { self.at = b.getAttribute('data-at'); self.render(); var f = self.el.querySelector('.bkp-form'); if (f) f.scrollIntoView({ block: 'nearest', behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; });
     this.el.querySelectorAll('[data-kind]').forEach(function (b) { b.onclick = function () { self.kind = b.getAttribute('data-kind'); self.render(); }; });
     var go = document.getElementById('bkp-go'); if (go) go.onclick = function () { self.submit(); };
