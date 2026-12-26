@@ -70,8 +70,7 @@ h1{font-size:clamp(46px,7.3vw,116px)}
 .booking.wrap{padding-left:5vw;padding-right:5vw}.booking{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:5vw;align-items:start;padding:clamp(80px,14vh,150px) 0;scroll-margin-top:0}
 h2{font-size:clamp(46px,6.3vw,104px)}.book-sub{margin-top:20px;font-size:clamp(18px,1.6vw,22px);line-height:1.5;max-width:24em}
 .cal-shell{background:var(--dink);border-radius:22px;padding:clamp(18px,2.4vw,34px)}
-#my-cal-inline .bkp{--line:rgba(160,186,220,.34);--mute:#B3C0D2;--soft:rgba(160,186,220,.09);font-size:17px}#my-cal-inline .bkp-box{padding:0}
-#my-cal-inline :is(.bkp-day,.bkp-time,.bkp-kind){font-size:16px;min-height:50px}#my-cal-inline :is(.bkp-sub,.bkp-part,.bkp-check,.bkp-note,.bkp-legal){font-size:16px}#my-cal-inline .bkp-go{border-radius:9px;min-height:58px;font-size:18px}#my-cal-inline .bkp-err{color:#FF9A92;font-size:16px}
+.cal-shell{background:linear-gradient(200deg,var(--pa,#C4122E),var(--pb,#4A1FC0));box-shadow:0 0 0 1px rgba(255,255,255,.3),0 40px 80px rgba(0,0,0,.35)}
 .steps{padding:clamp(80px,14vh,150px) 0}
 .grid{margin-top:clamp(30px,6vh,64px);border-top:2px solid rgba(255,255,255,.5)}
 .step{display:grid;grid-template-columns:1.1em minmax(0,1.1fr) minmax(0,1fr);gap:0 3vw;align-items:center;padding:clamp(20px,3.4vh,36px) 0;border-bottom:1px solid rgba(255,255,255,.32)}
@@ -143,7 +142,7 @@ footer{background:var(--ink);color:var(--dim);font-size:16px;padding:22px 0 34px
     </div>
   </section></div>
 
-  <script src="picker.js"></script>
+  <script src="picker.js?v=2"></script>
   <script>
     // The booking box didn't load, or it's off in the CRM: they text Tyler
     function startCal() {
@@ -152,7 +151,7 @@ footer{background:var(--ink);color:var(--dim);font-size:16px;padding:22px 0 34px
     }
     // One calendar for everything: the booking box shows the times open on the CRM calendar
     if (window.BrechtlandBooking) {
-      BrechtlandBooking.mount(document.getElementById('my-cal-inline'), { theme: 'dark', accent: '#FFFFFF', accentText: '#0A1220', font: 'Archivo,sans-serif', compact: true, flat: true })
+      BrechtlandBooking.mount(document.getElementById('my-cal-inline'), { theme: 'dark', accent: '#FFFFFF', accentText: '#0A1220', font: 'Archivo,sans-serif', compact: true, flat: true, look: 'color', shell: document.querySelector('.cal-shell') })
         .then(function (on) { if (!on) startCal(); });
     } else { startCal(); }
     document.addEventListener('brechtland:booked', function (e) { if (!e.detail.test && window.fbq) fbq('track', 'Schedule'); });

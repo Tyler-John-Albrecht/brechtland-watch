@@ -4,7 +4,8 @@
    same open times from Paula's calendar (the Setter in the CRM). Every
    booking gets Paula's confirmation, reminders and Zoom link.
 
-   BrechtlandBooking.mount(element, { theme: 'light'|'dark', accent, accentText, compact, flat, text })
+   BrechtlandBooking.mount(element, { theme: 'light'|'dark', accent, accentText, compact, flat, text, look, shell })
+   look 'color' = the full color look: each day has its own color and `shell`, the panel around the box, takes it.
    resolves true when the box took over the element, or false when the
    page should show its "text Tyler" message. The box takes over only when Tyler
    turned "Booking box live" on in the CRM, or the link has ?test=1
@@ -72,6 +73,38 @@
     '.bkp-f{display:block;min-width:0}.bkp-f input{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:10px;padding:11px 12px;font:inherit}' +
     '.bkp-done{text-align:center;padding:14px 4px}.bkp-done .big{font-size:34px}.bkp-done h4{font-size:19px;margin:6px 0}';
 
+  // The full color look: each day is a color, and the panel around the box turns that color
+  CSS += '@property --pa{syntax:"<color>";inherits:true;initial-value:#C4122E}@property --pb{syntax:"<color>";inherits:true;initial-value:#4A1FC0}' +
+    '.bkp-shell{--pa:#C4122E;--pb:#4A1FC0;background:linear-gradient(200deg,var(--pa),var(--pb));transition:--pa .5s cubic-bezier(.23,1,.32,1),--pb .5s cubic-bezier(.23,1,.32,1)}' +
+    '.bkp-shell[data-tone="1"]{--pa:#1546B8;--pb:#0A5464}.bkp-shell[data-tone="2"]{--pa:#6A22D8;--pb:#B5126B}.bkp-shell[data-tone="3"]{--pa:#B53C06;--pb:#7A1236}' +
+    '.bkp.color{--bg:transparent;--fg:#fff;--mute:rgba(255,255,255,.9);--line:rgba(255,255,255,.42);--soft:rgba(255,255,255,.13);--a:#fff;--at:#0A1220;font-size:17px}' +
+    '.bkp.color :is(.bkp-sub,.bkp-part,.bkp-check,.bkp-note,.bkp-legal,.bkp-err,.bkp-test){font-size:16px}' +
+    '.bkp.color .bkp-box{padding:0}' +
+    '.bkp.color .bkp-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 20px;padding:0 9px;overflow:visible}' +
+    '.bkp.color .bkp-day{--p:#C4122E;--q:#7A1A8C;position:relative;isolation:isolate;min-width:0;min-height:86px;padding:8px 2px;border:0;border-radius:0;background:none;color:#fff;font-size:15px;font-weight:600;line-height:1.15;text-align:center;touch-action:manipulation}' +
+    '.bkp.color .bkp-day::before{content:"";position:absolute;z-index:-1;inset:0 2px;border-radius:9px;background:linear-gradient(200deg,var(--p),var(--q));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);transform:skewX(-8deg);transition:transform .16s cubic-bezier(.23,1,.32,1)}' +
+    '.bkp.color .bkp-day:nth-child(2){--p:#1546B8;--q:#0A5464}.bkp.color .bkp-day:nth-child(3){--p:#6A22D8;--q:#B5126B}.bkp.color .bkp-day:nth-child(4){--p:#B53C06;--q:#7A1236}' +
+    '.bkp.color .bkp-day b{display:block;margin-bottom:5px;font-weight:800;font-size:clamp(15px,4.7vw,30px);line-height:1;letter-spacing:-.03em;text-transform:uppercase}' +
+    '.bkp.color .bkp-day.on{color:#0A1220;background:none}.bkp.color .bkp-day.on::before{background:#fff;box-shadow:none}' +
+    '.bkp.color .bkp-parts{max-width:none;border:0;background:rgba(5,8,15,.28);border-radius:11px;margin-bottom:14px}.bkp.color .bkp-part{font-weight:700;color:#fff}.bkp.color .bkp-part.on{background:#fff;color:#0A1220;box-shadow:none}' +
+    '.bkp.color .bkp-times{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}' +
+    '.bkp.color .bkp-time{min-height:60px;padding:8px 4px;border:0;border-radius:9px;background:rgba(255,255,255,.17);color:#fff;font-weight:800;font-size:19px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;touch-action:manipulation;transition:transform .16s cubic-bezier(.23,1,.32,1),background-color .16s}' +
+    '.bkp.color .bkp-time.on{background:#fff;color:#0A1220}' +
+    '.bkp.color .bkp-kind{flex:1;min-height:54px;font-size:17px;font-weight:700;border-radius:9px}' +
+    '.bkp.color .bkp-form{margin-top:22px;gap:12px}.bkp.color .bkp-form input[type=text]:not(.bkp-trap),.bkp.color .bkp-form input[type=tel],.bkp.color .bkp-form input[type=email],.bkp.color .bkp-f input{min-height:56px;border-radius:9px;font-size:17px;background:rgba(5,8,15,.24)}' +
+    '.bkp.color input::placeholder{color:rgba(255,255,255,.82);opacity:1}' +
+    '.bkp.color .bkp-go{min-height:62px;border-radius:9px;font-size:19px;transition:transform .16s cubic-bezier(.23,1,.32,1)}' +
+    '.bkp.color .bkp-day:active::before{transform:skewX(-8deg) scale(.96)}.bkp.color :is(.bkp-time,.bkp-kind,.bkp-go):active{transform:scale(.97)}' +
+    '.bkp.color :is(button,input,a):focus-visible{outline:3px solid #fff;outline-offset:2px}' +
+    '.bkp.color .bkp-err,.bkp.dark.color .bkp-sf .bkp-err{color:#FFE3A6;font-weight:700}' +
+    '.bkp.color :is(.bkp-svc span,.bkp-cal a){font-size:16px}.bkp.color .bkp-cal a{background:#fff;color:#0A1220;border:0;font-weight:700}' +
+    '.bkp.color .bkp-done h4{font-weight:800;font-size:clamp(28px,7vw,42px);line-height:1.02;letter-spacing:-.022em;text-transform:uppercase;text-wrap:balance;margin:16px 0 12px}.bkp.color .bkp-sf h4{font-weight:800;font-size:clamp(24px,6vw,32px);line-height:1.05;letter-spacing:-.02em;text-transform:uppercase;text-wrap:balance}.bkp.color .bkp-sf>.bkp-sub{margin:-6px 0 0}' +
+    '.bkp.color .bkp-done .big{width:64px;height:64px;margin:0 auto;border-radius:50%;font-size:0;background:#fff url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%230A1220\' stroke-width=\'3\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M6 12.5l4 4 8-9\'/%3E%3C/svg%3E") center/40px no-repeat}' +
+    '@media (min-width:641px){.bkp.color .bkp-day{min-height:98px;font-size:17px}.bkp.color .bkp-times{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}.bkp.color .bkp-time{font-size:21px;min-height:64px}}' +
+    '@media (hover:hover) and (pointer:fine){.bkp.color .bkp-time:not(.on):hover{background:rgba(255,255,255,.32)}.bkp.color .bkp-day:not(.on):hover::before{box-shadow:inset 0 0 0 2.5px #fff}}' +
+    '@media (prefers-reduced-motion:no-preference){.bkp.color .fresh .bkp-time{animation:bkpin .34s cubic-bezier(.23,1,.32,1) both;animation-delay:calc(var(--i)*18ms)}@keyframes bkpin{from{opacity:0;transform:translateY(12px)}}}' +
+    '@media (prefers-reduced-motion:reduce){.bkp-shell{transition:none}}';
+
   // Lets them drop the call into their own calendar (phone, Outlook or Google)
   function calLinks(when, isCall, how) {
     var z = function (d) { return d.toISOString().replace(/[-:]|\.\d{3}/g, ''); }, end = new Date(+when + 15 * 60000);
@@ -94,6 +127,8 @@
     var slots = d.slots.map(function (s) { return new Date(s.at); });
     var days = []; slots.forEach(function (s) { var k = dayKey(s); if (days.indexOf(k) < 0) days.push(k); });
     if (!this.day || days.indexOf(this.day) < 0) this.day = days[0];
+    var color = this.opts.look === 'color', fresh = color && !this.at && this.shown !== this.day + this.part;
+    if (color && this.opts.shell) this.opts.shell.setAttribute('data-tone', Math.max(0, days.indexOf(this.day)) % 4);
     var lead = d.lead;
     var head = lead
       ? '<p class="bkp-h">' + (lead.booked ? 'You\u2019re booked, ' + esc(lead.firstName || 'there') : 'Pick your time' + (lead.firstName ? ', ' + esc(lead.firstName) : '')) + '</p>' +
@@ -106,7 +141,7 @@
     }
     html += '<div class="bkp-days">' + days.map(function (k) {
       var first = slots.filter(function (s) { return dayKey(s) === k; })[0];
-      return '<button type="button" class="bkp-day' + (k === self.day ? ' on' : '') + '" data-day="' + k + '">' + esc(dayLabel(first)) + '</button>';
+      return '<button type="button" class="bkp-day' + (k === self.day ? ' on' : '') + '" data-day="' + k + '">' + (color ? '<b>' + esc(dayKey(first) === dayKey(new Date()) ? 'Today' : first.toLocaleDateString(undefined, { weekday: 'short' })) + '</b>' + esc(first.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) : esc(dayLabel(first))) + '</button>';
     }).join('') + '</div>';
     // Times open every 15 minutes, so a full day is split into morning, afternoon and evening
     var list = slots.filter(function (s) { return dayKey(s) === self.day; }), parts = [];
@@ -116,8 +151,9 @@
       html += '<div class="bkp-parts" role="group" aria-label="Time of day">' + parts.map(function (p) { return '<button type="button" class="bkp-part' + (p === self.part ? ' on' : '') + '" aria-pressed="' + (p === self.part) + '" data-part="' + p + '">' + p + '</button>'; }).join('') + '</div>';
       list = list.filter(function (s) { return partOf(s) === self.part; });
     }
-    html += '<div class="bkp-times">' + list.map(function (s) {
-      return '<button type="button" class="bkp-time' + (self.at === s.toISOString() ? ' on' : '') + '" data-at="' + s.toISOString() + '">' + esc(s.toLocaleTimeString(undefined, timeFmt)) + '</button>';
+    this.shown = this.day + this.part;
+    html += '<div class="bkp-times' + (fresh ? ' fresh' : '') + '">' + list.map(function (s, i) {
+      return '<button type="button" class="bkp-time' + (self.at === s.toISOString() ? ' on' : '') + '" data-at="' + s.toISOString() + '"' + (fresh ? ' style="--i:' + i + '"' : '') + '>' + esc(s.toLocaleTimeString(undefined, timeFmt)) + '</button>';
     }).join('') + '</div>';
     if (this.at) {
       html += '<div class="bkp-form">' +
@@ -169,6 +205,7 @@
         var how = res.j.kind === 'call' ? 'Tyler will call you then.' : (res.j.manual ? 'Tyler will ' + (res.j.channel === 'text' ? 'text' : 'email') + ' you the Zoom link before the call.' : res.j.channel === 'text' ? 'We\u2019ll text you the Zoom link 20 minutes before.' : 'We\u2019ll email you the Zoom link 20 minutes before.');
         self.el.innerHTML = '<div class="bkp-box bkp-done"><div class="big">\u2705</div><h4>You\u2019re set for ' + esc(whenLabel(when)) + '</h4><p class="bkp-sub">' + how + ' ' + (df && df.done && df.ready ? 'Tyler will have a draft of your site ready.' : 'Tyler will go over your new site with you.') + '</p>' + calLinks(when, res.j.kind === 'call', how) + (d.test ? '<div class="bkp-test">Test booking saved. Check the Setter tab.</div>' : '') + '</div>';
         if (df && df.code && !df.done) siteForm(self.el.querySelector('.bkp-box'), df);
+        if (self.opts.look === 'color') self.el.scrollIntoView({ block: 'start' });
         try { document.dispatchEvent(new CustomEvent('brechtland:booked', { detail: { at: res.j.at, kind: res.j.kind, test: !!d.test } })); } catch (e) {}
       })
       .catch(function () { go.disabled = false; go.textContent = 'Book ' + shortLabel(new Date(self.at)); err.textContent = 'Could not reach the calendar. Please try again.'; });
@@ -247,7 +284,8 @@
         return getJSON(API + '/slots?' + q()).then(function (data) {
           injectCSS();
           var wrap = document.createElement('div');
-          wrap.className = 'bkp' + (opts.theme === 'dark' ? ' dark' : '') + (opts.flat ? ' flat' : '');
+          wrap.className = 'bkp' + (opts.theme === 'dark' ? ' dark' : '') + (opts.flat ? ' flat' : '') + (opts.look === 'color' ? ' color' : '');
+          if (opts.look === 'color' && opts.shell) opts.shell.classList.add('bkp-shell');
           if (opts.accent) wrap.style.setProperty('--a', opts.accent);
           if (opts.font) wrap.style.setProperty('--bf', opts.font);
           if (opts.accentText) wrap.style.setProperty('--at', opts.accentText);
