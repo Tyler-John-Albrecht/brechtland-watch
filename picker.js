@@ -6,7 +6,7 @@
 
    BrechtlandBooking.mount(element, { theme: 'light'|'dark', accent, accentText, compact, flat, text })
    resolves true when the box took over the element, or false when the
-   page should keep its old calendar. The box takes over only when Tyler
+   page should show its "text Tyler" message. The box takes over only when Tyler
    turned "Booking box live" on in the CRM, or the link has ?test=1
    (test bookings make test leads and message nobody).
    ═══════════════════════════════════════════════════════════════ */

@@ -236,24 +236,12 @@ src="https://www.facebook.com/tr?id=2013671432568539&ev=PageView&noscript=1"/></
 
   <script src="picker.js"></script>
   <script>
-    // Old Cal.com calendar: only runs when the Brechtland booking box is off
+    // The booking box didn't load, or it's off in the CRM: they text Tyler
     function startCal() {
-    (function (C, A, L) { let p = function (a, ar) { a.q.push(ar); }; let d = C.document; C.Cal = C.Cal || function () { let cal = C.Cal; let ar = arguments; if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; d.head.appendChild(d.createElement("script")).src = A; cal.loaded = true; } if (ar[0] === L) { const api = function () { p(api, arguments); }; const namespace = ar[1]; api.q = api.q || []; typeof namespace === "string" ? (cal.ns[namespace] = api) && p(api, ar) : p(cal, ar); return; } p(cal, ar); }; })(window, "https://app.cal.com/embed/embed.js", "init");
-    Cal("init", { origin: "https://cal.com" });
-    Cal("inline", {
-      elementOrSelector: "#my-cal-inline",
-      calLink: "brechtland/website-review-call",
-      layout: "month_view"
-    });
-    Cal("ui", {
-      theme: "light",
-      styles: { branding: { brandColor: "#EA580C" } },
-      hideEventTypeDetails: false,
-      layout: "month_view"
-    });
+      var el = document.getElementById('my-cal-inline');
+      el.innerHTML = '<div style="padding:40px 18px;text-align:center;line-height:1.5"><b style="display:block;font-size:1.25rem;margin-bottom:6px">The calendar didn\'t load.</b>Text Tyler at (989) 501-1397 and he\'ll send you a time.<div style="margin-top:20px"><a class="btn" href="sms:+19895011397">Text Tyler</a></div></div>';
     }
-    // One calendar for everything: the booking box shows Paula's open times
-    // when Tyler turns it on in the CRM (or with ?test=1). Otherwise Cal.com.
+    // One calendar for everything: the booking box shows the times open on the CRM calendar
     if (window.BrechtlandBooking) {
       BrechtlandBooking.mount(document.getElementById('my-cal-inline'), { accent: '#EA580C', compact: true, flat: true })
         .then(function (on) { if (!on) startCal(); });
