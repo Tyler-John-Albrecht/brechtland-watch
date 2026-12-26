@@ -165,8 +165,8 @@
   function siteForm(box, df) {
     var f = document.createElement('form'); f.className = 'bkp-sf'; f.noValidate = true;
     var field = function (id, label, ph, extra) { return '<label class="bkp-f" for="bkp-' + id + '"><span>' + label + '</span><input type="text" id="bkp-' + id + '" placeholder="' + ph + '" ' + (extra || '') + '></label>'; };
-    f.innerHTML = '<h4>' + (df.ready ? 'Want your site ready for the call?' : 'One minute, so the call is about your shop') + '</h4>' +
-      '<p class="bkp-sub">' + (df.ready ? 'Fill this out and Tyler will have a draft of your site ready for the call. It takes about a minute.' : 'Your call is soon, so Tyler will use this to go over your site with you.') + '</p>' +
+    f.innerHTML = (df.page ? '' : '<h4>' + (df.ready ? 'Want your site ready for the call?' : 'One minute, so the call is about your shop') + '</h4>') +
+      '<p class="bkp-sub">' + (df.ready ? 'Fill this out and Tyler will have a draft of your site ready for the call. It takes about a minute.' : df.page && !df.booked ? 'Tyler will use this to show you your shop on the site you pick. It takes about a minute.' : 'Your call is soon, so Tyler will use this to go over your site with you.') + (df.done ? ' <b>We already have your answers.</b> Send it again only if something changed.' : '') + '</p>' +
       '<fieldset><legend>Which site do you like best?</legend><div class="bkp-sites">' + SITES.map(function (s) {
         return '<label class="bkp-site"><input type="radio" name="bkp-site" value="' + s[0] + '"><img src="' + DEMOS + 'reel/' + s[0] + '-d.webp" width="1200" height="750" loading="lazy" alt=""><span>' + s[1] + '</span></label>';
       }).join('') + '<label class="bkp-site bkp-any"><input type="radio" name="bkp-site" value="any"><b>Not sure?</b><span>Let Tyler pick</span></label></div><a class="bkp-open" target="_blank" rel="noopener" hidden></a></fieldset>' +
@@ -193,7 +193,7 @@
       fetch(API + '/draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: df.code, site: site.value, services: svcs, wants: v('wants'), price: v('price'), city: v('city'), hours: v('hours'), google: v('google'), social: v('social'), website: v('trap2') }) })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw { say: j.error }; return j; }); })
         .then(function (j) {
-          f.innerHTML = '<h4 tabindex="-1">Got it, thank you</h4><p class="bkp-sub">' + (j.ready ? 'Tyler will have a draft of your site ready for the call.' : 'Tyler will use this to go over your site with you.') + ' Have a few good photos of your own work? Keep them handy.</p>';
+          f.innerHTML = '<h4 tabindex="-1">Got it, thank you</h4><p class="bkp-sub">' + (j.ready ? 'Tyler will have a draft of your site ready for the call.' : 'Tyler will use this to go over your site with you.') + ' Have a few good photos of your own work? Keep them handy.</p>' + (df.page && !df.booked ? '<div class="bkp-cal" style="justify-content:flex-start"><a href="https://portfolio.brechtland.com/#book">Pick a time to see it</a></div>' : '');
           var h = f.querySelector('h4'); h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'center' });
         })
         .catch(function (x) { go.disabled = false; go.textContent = 'Send it to Tyler'; err.textContent = (x && x.say) || 'That did not send. Please try again.'; });
@@ -209,6 +209,19 @@
   function q() { return (CODE ? 'l=' + CODE + '&' : '') + (TEST ? 'test=1' : ''); }
 
   window.BrechtlandBooking = {
+    // The same form on its own page, from a link Tyler texts (brechtland.com/your-site/?c=code)
+    form: function (el, code, opts) {
+      opts = opts || {};
+      return getJSON(API + '/draft?code=' + encodeURIComponent(code), 10000).then(function (d) {
+        injectCSS();
+        el.className = 'bkp bkp-page' + (opts.theme === 'dark' ? ' dark' : '');
+        if (opts.accent) el.style.setProperty('--a', opts.accent);
+        if (opts.font) el.style.setProperty('--bf', opts.font);
+        if (opts.accentText) el.style.setProperty('--at', opts.accentText);
+        el.innerHTML = ''; siteForm(el, { code: code, ready: d.ready, booked: d.booked, done: d.done, page: true });
+        return true;
+      }).catch(function () { return false; });
+    },
     mount: function (el, opts) {
       opts = opts || {};
       if (!el || !window.fetch) return Promise.resolve(false);
