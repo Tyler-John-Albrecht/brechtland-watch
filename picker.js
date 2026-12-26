@@ -58,6 +58,15 @@
     '.bkp-note{color:var(--mute);font-size:12px;margin-top:10px}' +
     '.bkp-trap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}' +
     '.bkp-cal{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}.bkp-cal a{border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:10px;padding:11px 15px;min-height:46px;font-size:15px;font-weight:600;text-decoration:none}' +
+    '.bkp-sf{margin-top:22px;padding-top:20px;border-top:1px solid var(--line);text-align:left;display:grid;gap:16px}.bkp-sf h4{font-size:19px;line-height:1.25;margin:0;outline:0}.bkp-sf>.bkp-sub{margin:-10px 0 0;font-size:14.5px}' +
+    '.bkp-sf fieldset{border:0;margin:0;padding:0;min-width:0}.bkp-sf legend,.bkp-f span{display:block;padding:0;font-size:14.5px;font-weight:700;margin-bottom:8px}.bkp-f span{margin-bottom:6px}.bkp-f i{font-style:normal;font-weight:400;color:var(--mute)}' +
+    '.bkp-sites{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:3px 3px 8px;margin:0 -3px}' +
+    '.bkp-site{position:relative;flex:0 0 168px;scroll-snap-align:start;border-radius:12px;border:1px solid var(--line);background:var(--soft);cursor:pointer;overflow:hidden;font-size:14px;font-weight:600}.bkp-site img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover}.bkp-site span{display:block;padding:9px 11px}' +
+    '.bkp-any{display:flex;flex-direction:column;justify-content:center;padding:0 11px}.bkp-any span{padding:2px 0 0;font-weight:400;color:var(--mute)}' +
+    '.bkp-site input,.bkp-svc input{position:absolute;opacity:0;width:1px;height:1px}.bkp-site:has(:checked){border-color:var(--a);box-shadow:0 0 0 2px var(--a)}.bkp-site:has(:focus-visible),.bkp-svc input:focus-visible+span{outline:2px solid var(--fg);outline-offset:2px}' +
+    '.bkp-open{display:inline-block;color:var(--fg);font-size:14px;font-weight:600;padding:12px 0;text-decoration:underline;text-underline-offset:3px}.bkp.dark .bkp-sf .bkp-err{color:#ff8a80}.bkp-open[hidden]{display:none}' +
+    '.bkp-svcs{display:flex;flex-wrap:wrap;gap:8px}.bkp-svc{position:relative;cursor:pointer}.bkp-svc span{display:flex;align-items:center;min-height:44px;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 13px;font-size:14.5px;font-weight:600}.bkp-svc input:checked+span{border-color:var(--a);background:var(--a);color:var(--at,#fff)}' +
+    '.bkp-f{display:block;min-width:0}.bkp-f input{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:10px;padding:11px 12px;font:inherit}' +
     '.bkp-done{text-align:center;padding:14px 4px}.bkp-done .big{font-size:34px}.bkp-done h4{font-size:19px;margin:6px 0}';
 
   // Lets them drop the call into their own calendar (phone, Outlook or Google)
@@ -140,13 +149,56 @@
           if (res.status === 409) return self.reload(res.j.error || 'That time was just taken. Please pick another.');
           go.disabled = false; go.textContent = 'Book ' + shortLabel(new Date(self.at)); err.textContent = res.j.error || 'Something went wrong. Please try again.'; return;
         }
-        var when = new Date(res.j.at);
+        var when = new Date(res.j.at), df = res.j.draft;
         var how = res.j.kind === 'call' ? 'Tyler will call you then.' : (res.j.manual ? 'Tyler will ' + (res.j.channel === 'text' ? 'text' : 'email') + ' you the Zoom link before the call.' : res.j.channel === 'text' ? 'We\u2019ll text you the Zoom link 20 minutes before.' : 'We\u2019ll email you the Zoom link 20 minutes before.');
-        self.el.innerHTML = '<div class="bkp-box bkp-done"><div class="big">\u2705</div><h4>You\u2019re set for ' + esc(whenLabel(when)) + '</h4><p class="bkp-sub">' + how + ' Tyler will have your site ready.</p>' + calLinks(when, res.j.kind === 'call', how) + (d.test ? '<div class="bkp-test">Test booking saved. Check the Setter tab.</div>' : '') + '</div>';
+        self.el.innerHTML = '<div class="bkp-box bkp-done"><div class="big">\u2705</div><h4>You\u2019re set for ' + esc(whenLabel(when)) + '</h4><p class="bkp-sub">' + how + ' ' + (df && df.done && df.ready ? 'Tyler will have a draft of your site ready.' : 'Tyler will go over your new site with you.') + '</p>' + calLinks(when, res.j.kind === 'call', how) + (d.test ? '<div class="bkp-test">Test booking saved. Check the Setter tab.</div>' : '') + '</div>';
+        if (df && df.code && !df.done) siteForm(self.el.querySelector('.bkp-box'), df);
         try { document.dispatchEvent(new CustomEvent('brechtland:booked', { detail: { at: res.j.at, kind: res.j.kind, test: !!d.test } })); } catch (e) {}
       })
       .catch(function () { go.disabled = false; go.textContent = 'Book ' + shortLabel(new Date(self.at)); err.textContent = 'Could not reach the calendar. Please try again.'; });
   };
+  // The one minute form right after they book: their words on a demo site, ready for the call.
+  // Its answers go on their lead in the CRM. A draft is only promised when the call is a day or more away.
+  var SITES = [['signature', 'Signature'], ['stateline', 'Stateline'], ['velocity', 'Velocity'], ['hanami', 'Hanami'], ['apex', 'Apex'], ['meridian', 'Meridian'], ['fast-exotic', 'Fast Exotic'], ['evergreen', 'Evergreen'], ['lakeshore', 'Lakeshore'], ['spot-on', 'Spot On']];
+  var SERVICES = ['Full detail', 'Interior detail', 'Paint correction', 'Ceramic coating', 'Paint protection film', 'Window tint', 'Wraps', 'Restoration', 'Paint and body', 'Boats and RVs'];
+  var DEMOS = 'https://portfolio.brechtland.com/';
+  function siteForm(box, df) {
+    var f = document.createElement('form'); f.className = 'bkp-sf'; f.noValidate = true;
+    var field = function (id, label, ph, extra) { return '<label class="bkp-f" for="bkp-' + id + '"><span>' + label + '</span><input type="text" id="bkp-' + id + '" placeholder="' + ph + '" ' + (extra || '') + '></label>'; };
+    f.innerHTML = '<h4>' + (df.ready ? 'Want your site ready for the call?' : 'One minute, so the call is about your shop') + '</h4>' +
+      '<p class="bkp-sub">' + (df.ready ? 'Fill this out and Tyler will have a draft of your site ready for the call. It takes about a minute.' : 'Your call is soon, so Tyler will use this to go over your site with you.') + '</p>' +
+      '<fieldset><legend>Which site do you like best?</legend><div class="bkp-sites">' + SITES.map(function (s) {
+        return '<label class="bkp-site"><input type="radio" name="bkp-site" value="' + s[0] + '"><img src="' + DEMOS + 'reel/' + s[0] + '-d.webp" width="1200" height="750" loading="lazy" alt=""><span>' + s[1] + '</span></label>';
+      }).join('') + '<label class="bkp-site bkp-any"><input type="radio" name="bkp-site" value="any"><b>Not sure?</b><span>Let Tyler pick</span></label></div><a class="bkp-open" target="_blank" rel="noopener" hidden></a></fieldset>' +
+      '<fieldset><legend>What do you do?</legend><div class="bkp-svcs">' + SERVICES.map(function (s) { return '<label class="bkp-svc"><input type="checkbox" name="bkp-svc" value="' + s + '"><span>' + s + '</span></label>'; }).join('') + '</div></fieldset>' +
+      '<div class="bkp-row">' + field('wants', 'Which job do you want more of?', 'Ceramic coating', 'maxlength="120"') + field('price', 'What does it start at?', '$899', 'maxlength="40"') + '</div>' +
+      '<div class="bkp-row">' + field('city', 'City or area you serve', 'Tampa and Brandon', 'maxlength="120"') + field('hours', 'Hours <i>optional</i>', 'Mon to Sat, 8 to 6', 'maxlength="160"') + '</div>' +
+      '<div class="bkp-row">' + field('google', 'Google reviews link <i>optional</i>', 'Paste the link', 'maxlength="400" autocapitalize="none"') + field('social', 'Facebook or Instagram <i>optional</i>', '@yourshop', 'maxlength="200" autocapitalize="none"') + '</div>' +
+      '<input type="text" class="bkp-trap" id="bkp-trap2" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+      '<div class="bkp-err" role="alert"></div><button type="submit" class="bkp-go">Send it to Tyler</button>';
+    box.appendChild(f);
+    var err = f.querySelector('.bkp-err'), go = f.querySelector('.bkp-go'), open = f.querySelector('.bkp-open');
+    var v = function (id) { return document.getElementById('bkp-' + id).value.trim(); };
+    f.querySelectorAll('[name=bkp-site]').forEach(function (r) { r.onchange = function () {
+      open.hidden = r.value === 'any'; if (open.hidden) return;
+      open.href = DEMOS + r.value + '/'; open.textContent = 'Open the ' + r.parentNode.querySelector('span').textContent + ' site';
+    }; });
+    f.oninput = function () { err.textContent = ''; };
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var site = f.querySelector('[name=bkp-site]:checked'), svcs = [].map.call(f.querySelectorAll('[name=bkp-svc]:checked'), function (c) { return c.value; });
+      err.textContent = !site ? 'Pick the site you like best, or let Tyler pick.' : !svcs.length && !v('wants') ? 'Tap at least one service.' : !v('city') ? 'Add the city or area you serve.' : '';
+      if (err.textContent) return;
+      go.disabled = true; go.textContent = 'Sending\u2026';
+      fetch(API + '/draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: df.code, site: site.value, services: svcs, wants: v('wants'), price: v('price'), city: v('city'), hours: v('hours'), google: v('google'), social: v('social'), website: v('trap2') }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw { say: j.error }; return j; }); })
+        .then(function (j) {
+          f.innerHTML = '<h4 tabindex="-1">Got it, thank you</h4><p class="bkp-sub">' + (j.ready ? 'Tyler will have a draft of your site ready for the call.' : 'Tyler will use this to go over your site with you.') + ' Have a few good photos of your own work? Keep them handy.</p>';
+          var h = f.querySelector('h4'); h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'center' });
+        })
+        .catch(function (x) { go.disabled = false; go.textContent = 'Send it to Tyler'; err.textContent = (x && x.say) || 'That did not send. Please try again.'; });
+    };
+  }
   Box.prototype.reload = function (msg) {
     var self = this;
     return getJSON(API + '/slots?' + q()).then(function (data) {
