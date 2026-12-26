@@ -89,6 +89,8 @@ footer{background:var(--ink);color:var(--dim);font-size:16px;padding:22px 0 34px
 .note{grid-template-columns:minmax(0,1fr);gap:26px}.note img{width:150px}.top,.booking,.steps,.end{padding-bottom:80px}.booking,.steps,.end{padding-top:80px}}
 .brand .nm-t{white-space:pre}.brand .nm-t::after{content:'_';display:inline-block;margin-left:1px;opacity:0}.brand.typing .nm-t::after{opacity:1}.brand.rest .nm-t::after{animation:cur .8s steps(1) infinite}@keyframes cur{0%{opacity:1}50%{opacity:0}}
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.brand{padding-right:16px}.brand img{transform-origin:0 50%;transition:transform .26s cubic-bezier(.23,1,.32,1)}.brand.shut img{transform:scale(1.42)}}
+.brand .nm-t{white-space:pre}.brand .nm-t::after{content:'_';position:absolute;margin-left:1px;opacity:0}.brand.typing .nm-t::after{opacity:1}.brand.rest .nm-t::after{animation:cur .8s steps(1) infinite}@keyframes cur{0%{opacity:1}50%{opacity:0}}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.brand{padding-right:16px}.brand img{transform-origin:0 50%;transition:transform .26s cubic-bezier(.23,1,.32,1)}.brand.shut img{transform:scale(1.42)}}
 </style>
 </head>
 <body>
@@ -98,6 +100,21 @@ footer{background:var(--ink);color:var(--dim);font-size:16px;padding:22px 0 34px
   <a class="brand" href="https://brechtland.com"><img src="logo-mark.png" width="27" height="27" alt="">Brechtland</a>
   <a class="tel" href="tel:+19895011397">(989) 501-1397</a>
 </header>
+<script>
+/* The logo types its own name. Hover: the mark shrinks and the name types out; leave: it backspaces. Phones: types once, then stays. */
+(function(){
+  var b=document.querySelector('header .brand,.sa-topbar .brand');if(!b||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  var N='Brechtland',s=document.createElement('span'),n=0,to=0,t=0,hold=0,mouse=matchMedia('(hover:hover) and (pointer:fine)').matches;
+  b.setAttribute('aria-label',N);s.className='nm-t';s.setAttribute('aria-hidden','true');[].slice.call(b.childNodes).forEach(function(c){if(c.nodeType===3)c.remove();});b.append(s);
+  if(!mouse){s.textContent=N;s.style.minWidth=Math.ceil(s.getBoundingClientRect().width)+'px';s.textContent='';}
+  function cls(c,on){b.classList.toggle(c,on);}
+  function step(){t=0;if(n!==to){n+=n<to?1:-1;s.textContent=N.slice(0,n);}if(n!==to)t=setTimeout(step,to>n?38:20);else{cls('typing',false);cls('rest',n>0);if(!n)cls('shut',mouse);else if(!mouse)setTimeout(function(){cls('rest',false);},1600);}}
+  function go(v){to=v;if(v)cls('shut',false);cls('rest',false);cls('typing',n!==to);if(!t)t=setTimeout(step,v&&!n?90:0);}
+  cls('shut',mouse);hold=setTimeout(function(){go(N.length);if(mouse)hold=setTimeout(function(){go(0);},2300);},600);
+  if(!mouse)return;function open(){clearTimeout(hold);go(N.length);}function shut(){clearTimeout(hold);hold=setTimeout(function(){go(0);},140);}
+  b.addEventListener('mouseenter',open);b.addEventListener('mouseleave',shut);b.addEventListener('focus',open);b.addEventListener('blur',shut);
+})();
+</script>
 <script>
 /* The logo types its own name. Hover: the mark shrinks and the name types out; leave: it backspaces. Phones: types once, then stays. */
 (function(){
