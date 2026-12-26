@@ -51,7 +51,8 @@
     '.bkp-form{margin-top:16px;display:grid;gap:10px}' +
     '.bkp-form input[type=text],.bkp-form input[type=tel],.bkp-form input[type=email]{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:10px;padding:11px 12px;font:inherit}' +
     '.bkp-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:520px){.bkp-row{grid-template-columns:1fr}}' +
-    '.bkp-check{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;color:var(--mute)}.bkp-check input{margin-top:3px;accent-color:var(--a)}' +
+    '.bkp-check{display:flex;gap:11px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--mute);padding:7px 0;min-height:46px;cursor:pointer}.bkp-check b{color:var(--fg);font-weight:700}.bkp-check input{flex:0 0 auto;width:22px;height:22px;margin:0;accent-color:var(--a)}' +
+    '.bkp-legal{margin:0;font-size:12.5px;line-height:1.5;color:var(--mute)}.bkp-legal a{color:var(--fg);text-decoration:underline;text-underline-offset:2px;padding:6px 0;margin-right:8px;white-space:nowrap}' +
     '.bkp-kinds{display:flex;gap:8px}' +
     '.bkp-go{border:0;background:var(--a);color:var(--at,#fff);font:inherit;font-weight:800;border-radius:12px;padding:15px 16px;cursor:pointer;width:100%}.bkp-go:disabled{opacity:.6;cursor:default}' +
     '.bkp-err{color:#dc2626;font-size:13.5px;min-height:1em}' +
@@ -114,7 +115,10 @@
         (lead ? '' :
           '<div class="bkp-row"><input type="text" id="bkp-first" placeholder="First name" autocomplete="given-name" maxlength="40"><input type="text" id="bkp-biz" placeholder="Shop name" autocomplete="organization" maxlength="80"></div>' +
           '<div class="bkp-row"><input type="tel" id="bkp-phone" placeholder="Mobile number" autocomplete="tel"><input type="email" id="bkp-email" placeholder="Email" autocomplete="email"></div>' +
-          '<label class="bkp-check"><input type="checkbox" id="bkp-texts" checked><span>Text me about my call, like reminders and the Zoom link. Msg and data rates may apply. Reply STOP to opt out.</span></label>' +
+          // Phone carriers require both boxes to start empty and stay optional. Do not pre-check them.
+          '<label class="bkp-check"><input type="checkbox" id="bkp-texts"><span><b>Text me about my call.</b> By checking this box, I agree to get automated texts from Brechtland about my booking, like reminders and my Zoom link.</span></label>' +
+          '<label class="bkp-check"><input type="checkbox" id="bkp-follow"><span><b>Text me follow ups about my website.</b> By checking this box, I agree to get recurring automated marketing texts from Brechtland.</span></label>' +
+          '<p class="bkp-legal">Both boxes are optional and not a condition of buying anything. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help. <a href="https://brechtland.com/sms-terms" target="_blank" rel="noopener">SMS Terms</a> <a href="https://brechtland.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a></p>' +
           '<input type="text" class="bkp-trap" id="bkp-trap" tabindex="-1" autocomplete="off" aria-hidden="true">') +
         '<div class="bkp-err" id="bkp-err"></div>' +
         '<button type="button" class="bkp-go" id="bkp-go">Book ' + esc(shortLabel(new Date(this.at))) + '</button></div>';
@@ -124,8 +128,9 @@
     var keep = this.keep = this.keep || {};
     ['bkp-first', 'bkp-biz', 'bkp-phone', 'bkp-email'].forEach(function (id) { var i = document.getElementById(id); if (i) keep[id] = i.value; });
     var tx = document.getElementById('bkp-texts'); if (tx) keep.texts = tx.checked;
+    var fx = document.getElementById('bkp-follow'); if (fx) keep.follow = fx.checked;
     this.el.innerHTML = html;
-    Object.keys(keep).forEach(function (id) { var i = document.getElementById(id === 'texts' ? 'bkp-texts' : id); if (!i) return; if (id === 'texts') i.checked = keep.texts; else i.value = keep[id]; });
+    Object.keys(keep).forEach(function (id) { var box = id === 'texts' || id === 'follow', i = document.getElementById(box ? 'bkp-' + id : id); if (!i) return; if (box) i.checked = keep[id]; else i.value = keep[id]; });
     this.el.querySelectorAll('[data-day]').forEach(function (b) { b.onclick = function () { self.day = b.getAttribute('data-day'); self.at = null; self.render(); }; });
     this.el.querySelectorAll('[data-at]').forEach(function (b) { b.onclick = function () { self.at = b.getAttribute('data-at'); self.render(); var f = self.el.querySelector('.bkp-form'); if (f) f.scrollIntoView({ block: 'nearest', behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; });
     this.el.querySelectorAll('[data-kind]').forEach(function (b) { b.onclick = function () { self.kind = b.getAttribute('data-kind'); self.render(); }; });
@@ -137,9 +142,9 @@
     var body = { at: this.at, kind: this.kind, l: CODE || undefined, test: d.test || undefined };
     if (!d.lead) {
       body.firstName = val('bkp-first'); body.business = val('bkp-biz'); body.phone = val('bkp-phone'); body.email = val('bkp-email');
-      body.textsOk = !!(document.getElementById('bkp-texts') || {}).checked; body.website = val('bkp-trap');
+      body.textsOk = !!(document.getElementById('bkp-texts') || {}).checked; body.followTextsOk = !!(document.getElementById('bkp-follow') || {}).checked; body.website = val('bkp-trap');
       if (!body.firstName || !body.business || !body.phone) { err.textContent = 'Add your first name, shop name and mobile number.'; return; }
-      if (!body.textsOk && !body.email) { err.textContent = 'Add your email, or check the box so we can text you the Zoom link.'; return; }
+      if (!body.textsOk && !body.email) { err.textContent = 'Add your email so we can send your confirmation, or check the first box to get it by text.'; return; }
     }
     go.disabled = true; go.textContent = 'Booking\u2026'; err.textContent = '';
     fetch(API + '/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
