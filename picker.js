@@ -108,7 +108,7 @@
   // Lets them drop the call into their own calendar (phone, Outlook or Google)
   function calLinks(when, isCall, how) {
     var z = function (d) { return d.toISOString().replace(/[-:]|\.\d{3}/g, ''); }, end = new Date(+when + 15 * 60000);
-    var title = isCall ? 'Call with Tyler from Brechtland' : 'Zoom with Tyler from Brechtland', note = how + ' Questions? (989) 501-1397';
+    var title = isCall ? 'Call with Tyler from Brechtland' : 'Zoom with Tyler from Brechtland', note = how + ' Questions? (972) 833-6364';
     var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Brechtland//Booking//EN', 'BEGIN:VEVENT', 'UID:' + (+when) + '@brechtland.com', 'DTSTAMP:' + z(new Date()), 'DTSTART:' + z(when), 'DTEND:' + z(end), 'SUMMARY:' + title, 'DESCRIPTION:' + note, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + title, 'TRIGGER:-PT30M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     var g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + z(when) + '/' + z(end) + '&details=' + encodeURIComponent(note);
     return '<div class="bkp-cal"><a href="' + URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })) + '" download="brechtland-call.ics">Add to my calendar</a><a href="' + esc(g) + '" target="_blank" rel="noopener">Google Calendar</a></div>';
